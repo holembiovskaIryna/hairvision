@@ -51,6 +51,10 @@ HAIRSTYLES = {
             "loose wavy curls hairstyle",
             "hollywood waves curls",
             "long hair styled in soft curls",
+            "hair with defined spiral curls and a distinct curl pattern",
+            "long hair curled with a curling iron, visible ringlet curls",
+            "curly hair with tight bouncy curls from mid-length to the ends",
+            "wavy curly hair with clearly separated curls",
         ],
     },
     "blowout": {
@@ -60,6 +64,9 @@ HAIRSTYLES = {
             "bouncy blow-dried hair with volume",
             "hair styled with a round brush blow dry",
             "a salon blowout hairstyle",
+            "smooth glossy voluminous layered hair with big soft bends and no distinct curls",
+            "a salon blowout with smooth brushed layers and volume at the roots",
+            "long layered hair with a bouncy rounded blow-dry finish",
         ],
     },
 }
