@@ -1,0 +1,9 @@
+numpy
+pillow
+torch
+transformers
+scikit-learn
+matplotlib
+seaborn
+pandas
+streamlit
