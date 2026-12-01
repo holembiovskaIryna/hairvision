@@ -7,7 +7,6 @@ from pathlib import Path
 DB_PATH = Path(__file__).resolve().parent / "salon.db"
 
 # БАЗА ЗНАНЬ САЛОНУ КРАСИ
-# Ключі 1 в 1 збігаються з HAIRSTYLES у model.py
 KNOWLEDGE_BASE = {
     "sleek_straight": {
         "name": "Вирівнювання",
@@ -54,7 +53,7 @@ WORK_END_HOUR = 19    # до 19:00
 
 
 def _resolve_class_id(hairstyle: str) -> str | None:
-    """Перетворює class_id або українську назву зачіски у стандартний class_id."""
+    # Перетворює class_id або українську назву зачіски у стандартний class_id
     if not hairstyle:
         return None
     key = hairstyle.strip()
@@ -64,7 +63,7 @@ def _resolve_class_id(hairstyle: str) -> str | None:
 
 
 def init_db() -> None:
-    """Створює базу даних salon.db та наповнює довідник послуг із Бази Знань."""
+    # Створює базу даних salon.db та наповнює каталог послуг із Бази Знань
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.cursor()
 
@@ -106,7 +105,7 @@ def init_db() -> None:
 
 
 def get_service_info(hairstyle: str) -> dict | None:
-    """Повертає інформацію про послугу за class_id ('curls') або назвою ('Локони')."""
+    # Повертає інформацію про послугу за class_id ('curls') або назвою ('Локони')
     cid = _resolve_class_id(hairstyle)
     if not cid:
         return None
@@ -119,7 +118,7 @@ def get_service_info(hairstyle: str) -> dict | None:
 
 
 def get_all_services() -> list[dict]:
-    """Повертає весь прайс-лист (Базу Знань) салону."""
+    # Повертає весь прайс-лист (Базу Знань) салону
     init_db()
     with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
@@ -128,10 +127,10 @@ def get_all_services() -> list[dict]:
 
 
 def get_available_slots(booking_date: str, hairstyle: str) -> list[str]:
-    """
-    Повертає вільні години запису ['09:00', '10:30', ...] на обрану дату
-    з урахуванням тривалості процедури та графіка конкретного майстра.
-    """
+
+    # Повертає вільні години запису ['09:00', '10:30', ...] на обрану дату
+    # з урахуванням тривалості процедури та графіка конкретного майстра
+
     service = get_service_info(hairstyle)
     if not service:
         return []
@@ -178,7 +177,7 @@ def create_booking(
     booking_date: str,
     start_time: str,
 ) -> dict:
-    """Створює запис у базі даних та повертає готовий талон клієнта."""
+    # Створює запис у базі даних та повертає готовий талон клієнта
     if not client_name.strip() or not client_phone.strip():
         raise ValueError("Ім'я та телефон клієнта обов'язкові!")
 
@@ -230,7 +229,7 @@ def create_booking(
 
 
 def get_all_bookings() -> list[dict]:
-    """Повертає всі записи клієнтів для панелі адміністратора."""
+    # Повертає всі записи клієнтів для панелі адміністратора
     init_db()
     with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
