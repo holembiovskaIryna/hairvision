@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -60,6 +61,14 @@ def _resolve_class_id(hairstyle: str) -> str | None:
     if key in KNOWLEDGE_BASE:
         return key
     return _NAME_TO_ID.get(key.lower())
+
+
+def _validate_and_normalize_phone(phone: str) -> str:
+    # Очищаємо номер від пробілів, дужок та дефісів (наприклад, '+380 99 123-45-67' -> '+380991234567')
+    cleaned = re.sub(r"[\s\-\(\)]", "", phone.strip())
+    if not re.fullmatch(r"\+380\d{9}", cleaned):
+        raise ValueError("Невірний формат телефону! Номер має починатися з +380 та містити ще 9 цифр (наприклад, +380991234567).")
+    return cleaned
 
 
 def init_db() -> None:
@@ -127,10 +136,8 @@ def get_all_services() -> list[dict]:
 
 
 def get_available_slots(booking_date: str, hairstyle: str) -> list[str]:
-
     # Повертає вільні години запису ['09:00', '10:30', ...] на обрану дату
     # з урахуванням тривалості процедури та графіка конкретного майстра
-
     service = get_service_info(hairstyle)
     if not service:
         return []
@@ -181,6 +188,8 @@ def create_booking(
     if not client_name.strip() or not client_phone.strip():
         raise ValueError("Ім'я та телефон клієнта обов'язкові!")
 
+    normalized_phone = _validate_and_normalize_phone(client_phone)
+
     service = get_service_info(hairstyle)
     if not service:
         raise ValueError(f"Невідома категорія зачіски: {hairstyle}")
@@ -199,7 +208,7 @@ def create_booking(
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             client_name.strip(),
-            client_phone.strip(),
+            normalized_phone,
             service["class_id"],
             service["name"],
             service["procedure_name"],
@@ -215,7 +224,7 @@ def create_booking(
     return {
         "booking_id": booking_id,
         "client_name": client_name.strip(),
-        "client_phone": client_phone.strip(),
+        "client_phone": normalized_phone,
         "class_id": service["class_id"],
         "hairstyle_name": service["name"],
         "procedure_name": service["procedure_name"],
@@ -237,6 +246,15 @@ def get_all_bookings() -> list[dict]:
             "SELECT * FROM bookings ORDER BY booking_date DESC, start_time ASC"
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def delete_booking(booking_id: int) -> bool:
+    # Видаляє запис клієнта за його ID (для кабінету адміністратора)
+    init_db()
+    with sqlite3.connect(DB_PATH) as conn:
+        cursor = conn.execute("DELETE FROM bookings WHERE id = ?", (booking_id,))
+        conn.commit()
+        return cursor.rowcount > 0
 
 
 if __name__ == "__main__":
