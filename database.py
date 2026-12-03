@@ -67,7 +67,9 @@ def _validate_and_normalize_phone(phone: str) -> str:
     # Очищаємо номер від пробілів, дужок та дефісів (наприклад, '+380 99 123-45-67' -> '+380991234567')
     cleaned = re.sub(r"[\s\-\(\)]", "", phone.strip())
     if not re.fullmatch(r"\+380\d{9}", cleaned):
-        raise ValueError("Невірний формат телефону! Номер має починатися з +380 та містити ще 9 цифр (наприклад, +380991234567).")
+        raise ValueError(
+            "Невірний формат телефону! Номер має починатися з +380 та містити ще 9 цифр (наприклад, +380991234567)."
+        )
     return cleaned
 
 
@@ -137,10 +139,19 @@ def get_all_services() -> list[dict]:
 
 def get_available_slots(booking_date: str, hairstyle: str) -> list[str]:
     # Повертає вільні години запису ['09:00', '10:30', ...] на обрану дату
-    # з урахуванням тривалості процедури та графіка конкретного майстра
+    # з урахуванням тривалості процедури, графіка майстра та поточного часу
     service = get_service_info(hairstyle)
     if not service:
         return []
+
+    now = datetime.now()
+    today_str = now.strftime("%Y-%m-%d")
+
+    # Якщо обрана дата вже в минулому — вільних слотів немає
+    if booking_date < today_str:
+        return []
+
+    current_now_min = now.hour * 60 + now.minute if booking_date == today_str else -1
 
     duration = service["duration_min"]
     master = service["master"]
@@ -164,6 +175,11 @@ def get_available_slots(booking_date: str, hairstyle: str) -> list[str]:
     while current_min + duration <= end_work_min:
         slot_start = current_min
         slot_end = current_min + duration
+
+        # Пропускаємо слоти на сьогодні, час початку яких уже минув
+        if booking_date == today_str and slot_start <= current_now_min:
+            current_min += 30
+            continue
 
         is_conflict = any(
             not (slot_end <= b_start or slot_start >= b_end)
@@ -190,15 +206,19 @@ def create_booking(
 
     normalized_phone = _validate_and_normalize_phone(client_phone)
 
+    # Перевіряємо, чи не минули вже обрані дата та час
+    booking_start_dt = datetime.strptime(f"{booking_date} {start_time}", "%Y-%m-%d %H:%M")
+    if booking_start_dt <= datetime.now():
+        raise ValueError("Неможливо створити запис на дату або час, які вже минули!")
+
     service = get_service_info(hairstyle)
     if not service:
         raise ValueError(f"Невідома категорія зачіски: {hairstyle}")
 
     if start_time not in get_available_slots(booking_date, service["class_id"]):
-        raise ValueError(f"Час {start_time} на {booking_date} вже зайнятий!")
+        raise ValueError(f"Час {start_time} на {booking_date} вже зайнятий або недоступний!")
 
-    start_dt = datetime.strptime(start_time, "%H:%M")
-    end_time = (start_dt + timedelta(minutes=service["duration_min"])).strftime("%H:%M")
+    end_time = (booking_start_dt + timedelta(minutes=service["duration_min"])).strftime("%H:%M")
 
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.execute("""
