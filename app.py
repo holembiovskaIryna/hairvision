@@ -487,7 +487,7 @@ with col_center:
                     st.caption("Ймовірності по класах (%)")
                     st.bar_chart(probs_df, color="#D4959B")
 
-                    #  БЛОК ВІКИ (База знань + форма бронювання)
+                    # БЛОК ВІКИ (База знань + форма бронювання)
                     service = get_service_info(class_id)
                     if service:
                         st.markdown(
@@ -497,7 +497,8 @@ with col_center:
                             </h3>
                             <div class="tag-light">✦ Послуга: <b>{service['procedure_name']}</b></div>
                             <div class="tag-dark">✦ Майстер: {service['master']}</div>
-                            <div class="tag-light">✦ Тривалість: {service['duration_min']} хв • Вартість: <b>{service['price_uah']} грн</b></div>
+                            <div class="tag-light">✦ Тривалість: {service['duration_min']} хв</div>
+                            <div class="tag-dark">✦ Вартість: <b>{service['price_uah']} грн</b></div>
                             """,
                             unsafe_allow_html=True,
                         )
