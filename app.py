@@ -2,13 +2,13 @@ import base64
 import random
 from datetime import date, timedelta
 from pathlib import Path
+import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
-from model import predict_hairstyle
+from model import predict_hairstyle, preload
 from database import get_service_info, get_available_slots, create_booking
 from admin_tab import render_admin_tab
-
 st.set_page_config(
     page_title="HairVision — AI Salon Website",
     page_icon="💇‍♀️",
@@ -388,7 +388,7 @@ st.markdown(
 )
 
 # 3-колонкова композиція
-col_left, col_center, col_right = st.columns([0.7, 2.6, 0.7], gap="large")
+col_left, col_center, col_right = st.columns([1.15, 1.35, 1.15], gap="large")
 
 with col_left:
     st.markdown(
@@ -508,7 +508,7 @@ with col_center:
                                         st.error(str(e))
 
         with tab_admin:
-            render_admin_tab()
+            st.info("Тут буде таблиця записів та графіки точності моделі (додасть Марія).")
 
 with col_right:
     st.markdown(
