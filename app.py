@@ -2,13 +2,15 @@ import base64
 import random
 from datetime import date, timedelta
 from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
-from model import predict_hairstyle, preload
-from database import get_service_info, get_available_slots, create_booking
 from admin_tab import render_admin_tab
+from database import create_booking, get_available_slots, get_service_info
+from model import predict_hairstyle, preload
+
 st.set_page_config(
     page_title="HairVision — AI Salon Website",
     page_icon="💇‍♀️",
@@ -27,8 +29,15 @@ bg_base64 = get_base64_image("backround.jpg")
 heart_base64 = get_base64_image("pinkheart.webp")
 
 
+@st.cache_resource(show_spinner="Завантаження моделі CLIP...")
+def load_clip_resources() -> bool:
+    preload()
+    return True
+
+
 @st.cache_data(show_spinner=False)
 def cached_predict(image_bytes: bytes):
+    load_clip_resources()
     return predict_hairstyle(image_bytes)
 
 
@@ -90,6 +99,7 @@ def show_pink_hearts() -> None:
         height=0,
         width=0,
     )
+
 
 st.markdown(
     f"""
@@ -442,17 +452,43 @@ with col_center:
             else:
                 st.image(uploaded_file, use_container_width=True)
 
+                load_clip_resources()
                 with st.spinner("Аналізуємо структуру зачіски..."):
                     result = cached_predict(uploaded_file.getvalue())
 
-                #  БЛОК ІРИ (може додати сюди свій графік ймовірностей)
+                probs_df = pd.DataFrame(
+                    {
+                        "Категорія": list(result["probabilities"].keys()),
+                        "Впевненість (%)": [
+                            round(v * 100, 1) for v in result["probabilities"].values()
+                        ],
+                    }
+                ).set_index("Категорія")
+
                 if result["status"] != "ok":
-                    st.error(f"{result['message']}. Спробуйте інше фото.")
+                    st.error(
+                        f"{result['message']} "
+                        f"(найближчий варіант: {result['best_guess']} — {result['confidence']:.0%}). "
+                        "Спробуйте інше фото."
+                    )
+                    with st.expander("Розподіл ймовірностей по класах"):
+                        st.bar_chart(probs_df, color="#D4959B")
                 else:
                     class_id = result["class_id"]
                     confidence = result["confidence"] * 100
 
-                    #  БЛОК ВІКИ (База знань + форма бронювання)
+                    st.markdown(
+                        f"""
+                        <div class="tag-light">
+                            ✦ Категорія: <b>{result['name']}</b> • Впевненість: <b>{confidence:.1f}%</b>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+                    st.caption("Ймовірності по класах (%)")
+                    st.bar_chart(probs_df, color="#D4959B")
+
+                    # БЛОК ВІКИ (База знань + форма бронювання)
                     service = get_service_info(class_id)
                     if service:
                         st.markdown(
@@ -508,7 +544,7 @@ with col_center:
                                         st.error(str(e))
 
         with tab_admin:
-            st.info("Тут буде таблиця записів та графіки точності моделі (додасть Марія).")
+            render_admin_tab()
 
 with col_right:
     st.markdown(
